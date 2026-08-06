@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d63384">
+<meta name="description" content="Guess the details of Briana's birth. Claim a square, split the pot.">
+<title>Briana's Baby Squares</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👶</text></svg>">
+<style>
+  :root {
+    --pink: #d63384;
+    --pink-soft: #ffe3ef;
+    --ink: #2b2430;
+    --muted: #6f6577;
+    --line: #ecd9e4;
+    --green: #17795e;
+    --gold: #b8860b;
+    --card: #fff;
+    --radius: 14px;
+    --shadow: 0 6px 18px rgba(90, 30, 60, .10);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(170deg, #ffecd2 0%, #fcb69f 55%, #f8a5c2 100%) fixed;
+    color: var(--ink);
+    line-height: 1.5;
+    padding: 16px 12px calc(40px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .wrap { max-width: 860px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 18px; }
+  h1 { font-size: clamp(1.7rem, 6vw, 2.6rem); color: var(--pink); letter-spacing: -.02em; }
+  .sub { color: #7a4a5f; font-size: .98rem; margin-top: 4px; }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 16px;
+    margin-bottom: 16px;
+  }
+
+  h2 { font-size: 1.15rem; color: var(--pink); }
+  .hint { color: var(--muted); font-size: .88rem; margin-top: 2px; }
+
+  /* ---- Venmo / rules ---- */
+  .venmo { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .venmo img {
+    width: 128px; height: 128px; flex: none;
+    border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 6px;
+  }
+  .venmo-body { flex: 1 1 220px; min-width: 0; }
+  .handle {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #0074de; color: #fff; text-decoration: none;
+    font-weight: 700; padding: 11px 16px; border-radius: 999px;
+    margin: 8px 0; font-size: 1.02rem;
+  }
+  .handle:active { transform: scale(.98); }
+  .rules { list-style: none; font-size: .93rem; }
+  .rules li { padding-left: 20px; position: relative; margin-top: 5px; }
+  .rules li::before { content: '•'; position: absolute; left: 6px; color: var(--pink); font-weight: 700; }
+
+  /* ---- Status strip ---- */
+  .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+  .stat { background: var(--pink-soft); border-radius: 10px; padding: 10px 12px; text-align: center; }
+  .stat b { display: block; font-size: 1.3rem; color: var(--pink); line-height: 1.2; }
+  .stat span { font-size: .76rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+  .banner {
+    border-radius: 10px; padding: 11px 14px; font-size: .92rem;
+    margin-top: 12px; border-left: 4px solid;
+  }
+  .banner.open { background: #eef8f3; border-color: var(--green); color: #14503f; }
+  .banner.shut { background: #fdecec; border-color: #c0392b; color: #7d221a; }
+
+  /* ---- Boards ---- */
+  .grid { display: grid; gap: 8px; margin-top: 14px; }
+  .grid.time   { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .grid.weight,
+  .grid.length { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+
+  .sq {
+    border: 2px solid var(--line); border-radius: 11px; background: #fdfbfc;
+    padding: 8px 6px; min-height: 74px; cursor: pointer; font: inherit; color: inherit;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 4px; text-align: center; transition: border-color .15s, background .15s, transform .1s;
+    position: relative; overflow: hidden;
+  }
+  .sq:active { transform: scale(.97); }
+  .sq:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+  .sq .lbl { font-weight: 700; font-size: .84rem; }
+  .sq.taken { background: #fff; border-color: #f3b8d3; }
+  .sq.mine { border-color: var(--pink); background: #fff5fa; }
+  .sq.won  { border-color: var(--gold); background: #fffaea; box-shadow: 0 0 0 2px #ffe8a3 inset; }
+  .sq[disabled] { cursor: default; opacity: .95; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+  .chip {
+    font-size: .68rem; line-height: 1.35; padding: 1px 6px; border-radius: 999px;
+    background: var(--pink-soft); color: #8a2b5c; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .chip.paid { background: #d9f2e6; color: var(--green); }
+  .chip.me   { background: var(--pink); color: #fff; }
+  .crown { position: absolute; top: 3px; right: 5px; font-size: .8rem; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: .8rem; color: var(--muted); margin-top: 12px; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 2px solid; }
+
+  /* ---- Lists ---- */
+  .row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 0;
+    border-bottom: 1px solid #f4eaf0; font-size: .92rem; flex-wrap: wrap;
+  }
+  .row:last-child { border-bottom: 0; }
+  .row .grow { flex: 1 1 140px; min-width: 0; }
+  .tag { font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: #f0e9f3; color: var(--muted); }
+  .tag.paid { background: #d9f2e6; color: var(--green); }
+  .tag.pending { background: #fff2d6; color: var(--gold); }
+  .tag.win { background: #fff0c2; color: var(--gold); font-weight: 700; }
+
+  button, input, select { font: inherit; }
+  .btn {
+    border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 700;
+    background: var(--pink); color: #fff; cursor: pointer; min-height: 44px;
+  }
+  .btn.ghost { background: #f3edf6; color: var(--ink); }
+  .btn.tiny { padding: 6px 12px; min-height: 34px; font-size: .82rem; }
+  .btn.danger { background: #fbe5e2; color: #a5352a; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ---- Modal ---- */
+  dialog {
+    border: 0; border-radius: 16px; padding: 0; width: min(440px, 94vw);
+    box-shadow: 0 24px 60px rgba(0,0,0,.3); color: var(--ink);
+  }
+  dialog::backdrop { background: rgba(40, 18, 30, .55); }
+  .modal-body { padding: 20px 18px; }
+  .modal-body h3 { font-size: 1.2rem; color: var(--pink); }
+  label.field { display: block; margin-top: 14px; font-size: .88rem; font-weight: 600; }
+  input[type=text], input[type=number] {
+    width: 100%; margin-top: 5px; padding: 12px; border: 2px solid var(--line);
+    border-radius: 10px; background: #fff;
+  }
+  input:focus { outline: 0; border-color: var(--pink); }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px;
+           background: var(--pink-soft); padding: 12px; border-radius: 10px; cursor: pointer; }
+  .check input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--pink); }
+  .check span { font-size: .88rem; }
+  .actions { display: flex; gap: 10px; margin-top: 18px; }
+  .actions .btn { flex: 1; }
+  .err { color: #b3261e; font-size: .88rem; margin-top: 12px; min-height: 1.2em; }
+
+  .claimants { margin-top: 10px; font-size: .88rem; color: var(--muted); }
+
+  /* ---- Admin ---- */
+  #admin { display: none; border: 2px dashed var(--pink); }
+  #admin.on { display: block; }
+  .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 10px; }
+
+  footer { text-align: center; color: #7a4a5f; font-size: .82rem; padding: 8px 0 0; }
+
+  @media (max-width: 420px) {
+    .venmo { justify-content: center; text-align: center; }
+    .venmo-body { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>👶 Briana's Baby Squares</h1>
+    <p class="sub">Guess when she shows up, how big she'll be, and how long.</p>
+  </header>
+
+  <section class="card">
+    <h2>Thank you for playing! 💕</h2>
+    <div class="venmo" style="margin-top:12px">
+      <img src="venmo-qr.png" alt="Venmo QR code for @tannerbeau" width="128" height="128">
+      <div class="venmo-body">
+        <p style="font-size:.93rem">It means a lot that you're guessing along with us. Want a shot at the pot?</p>
+        <a class="handle" id="venmoLink" href="https://venmo.com/u/tannerbeau" target="_blank" rel="noopener">Venmo @tannerbeau</a>
+        <ul class="rules">
+          <li><strong>$5 per square.</strong> Pick as many as you like.</li>
+          <li>We keep <strong>10% for diapers</strong> — the rest is the pot.</li>
+          <li>Pot splits evenly across the three games, and winners of each game split its share.</li>
+          <li><strong>Don't want to pay? Guess anyway!</strong> Free picks are welcome — you just won't take any of the pot.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="strip">
+      <div class="stat"><b id="statPot">$0</b><span>Pot</span></div>
+      <div class="stat"><b id="statSquares">0</b><span>Squares claimed</span></div>
+      <div class="stat"><b id="statMine">0</b><span>Your picks</span></div>
+    </div>
+    <div class="banner open" id="lockBanner">Loading…</div>
+  </section>
+
+  <div id="resultsCard" class="card" hidden>
+    <h2>🎉 She's here — results</h2>
+    <div id="resultsBody"></div>
+  </div>
+
+  <main id="boards"></main>
+
+  <section class="card" id="mineCard" hidden>
+    <h2>Your picks</h2>
+    <p class="hint">Remembered on this device only. Clearing your browser data hides the delete buttons.</p>
+    <div id="mineList"></div>
+  </section>
+
+  <section class="card" id="admin">
+    <h2>🔐 Admin</h2>
+    <p class="hint">Enter the real numbers to publish results. Leave a field blank to leave that game unpublished.</p>
+    <div class="admin-grid" id="adminInputs"></div>
+    <div class="actions">
+      <button class="btn" id="publishBtn">Publish results</button>
+    </div>
+    <div class="err" id="adminErr"></div>
+    <h2 style="margin-top:22px">Payments</h2>
+    <p class="hint">Tick a pick once the Venmo money actually lands. Only confirmed picks count toward the pot.</p>
+    <div id="adminPicks"></div>
+  </section>
+
+  <footer>Made with love (and very little sleep) for Briana.</footer>
+</div>
+
+<dialog id="modal">
+  <form method="dialog" class="modal-body" id="pickForm">
+    <h3 id="modalTitle">Claim square</h3>
+    <p class="hint" id="modalGame"></p>
+    <div class="claimants" id="modalClaimants"></div>
+    <label class="field">Your name
+      <input type="text" id="nameInput" maxlength="40" autocomplete="name" placeholder="e.g. Aunt Jess" required>
+    </label>
+    <label class="check">
+      <input type="checkbox" id="paidInput">
+      <span>I'm sending <strong>$5</strong> on Venmo for this square, so I'm in for the pot.</span>
+    </label>
+    <div class="err" id="modalErr"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="cancelBtn">Cancel</button>
+      <button type="button" class="btn" id="confirmBtn">Claim it</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+
+  var API = '/api';
+  var TOKEN_KEY = 'babySquares.ownerToken';
+  var NAME_KEY = 'babySquares.name';
+  var state = null;
+  var adminKey = null;
+  var pending = null;
+
+  /* ---------- helpers ---------- */
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function usd(cents) {
+    return '$' + (cents / 100).toFixed(2).replace(/\.00$/, '');
+  }
+
+  function store(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem(key);
+      localStorage.setItem(key, value);
+    } catch (e) { /* private mode — degrade quietly */ }
+    return value;
+  }
+
+  function ownerToken() {
+    var t = store(TOKEN_KEY);
+    if (!t) {
+      t = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()) + Date.now())
+        .replace(/[^A-Za-z0-9]/g, '');
+      store(TOKEN_KEY, t);
+    }
+    return t;
+  }
+
+  function api(path, options) {
+    options = options || {};
+    var headers = { 'x-owner-token': ownerToken() };
+    if (options.body) headers['content-type'] = 'application/json';
+    if (adminKey) headers['x-admin-key'] = adminKey;
+    return fetch(API + path, {
+      method: options.method || 'GET',
+      headers: headers,
+      body: options.body ? JSON.stringify(options.body) : undefined
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error(data.error || ('Request failed (' + res.status + ')'));
+        return data;
+      });
+    });
+  }
+
+  /* ---------- rendering ---------- */
+
+  function picksFor(game, square) {
+    return state.picks.filter(function (p) { return p.game === game && p.square === square; });
+  }
+
+  function renderBoards() {
+    var host = document.getElementById('boards');
+    if (!host.dataset.built) {
+      host.innerHTML = state.games.map(function (g) {
+        return '<section class="card">' +
+          '<h2>' + esc(g.label) + '</h2>' +
+          '<p class="hint">' + esc(g.blurb) + '</p>' +
+          '<div class="grid ' + esc(g.key) + '" id="grid-' + esc(g.key) + '"></div>' +
+          '<div class="legend">' +
+            '<span><i class="swatch" style="border-color:var(--pink);background:#fff5fa"></i>Yours</span>' +
+            '<span><i class="swatch" style="border-color:#f3b8d3;background:#fff"></i>Claimed</span>' +
+            '<span><i class="swatch" style="border-color:var(--gold);background:#fffaea"></i>Winner</span>' +
+          '</div>' +
+        '</section>';
+      }).join('');
+      host.dataset.built = '1';
+    }
+
+    state.games.forEach(function (g) {
+      var result = state.results.games[g.key];
+      var winning = state.published && result.published ? result.winningSquare : null;
+      var winnerIds = {};
+      if (state.published) result.winners.forEach(function (w) { winnerIds[w.pickId] = true; });
+
+      document.getElementById('grid-' + g.key).innerHTML = g.squares.map(function (sq) {
+        var claims = picksFor(g.key, sq);
+        var mine = claims.some(function (p) { return p.mine; });
+        var isWinner = claims.some(function (p) { return winnerIds[p.pickId]; });
+        var cls = ['sq'];
+        if (claims.length) cls.push('taken');
+        if (mine) cls.push('mine');
+        if (isWinner || (winning === sq && claims.length === 0)) cls.push('won');
+
+        var chips = claims.slice(0, 4).map(function (p) {
+          var c = 'chip' + (p.mine ? ' me' : p.paidConfirmed ? ' paid' : '');
+          return '<span class="' + c + '">' + esc(p.name) + (p.paidIntent || p.paidConfirmed ? ' 💵' : '') + '</span>';
+        }).join('');
+        if (claims.length > 4) chips += '<span class="chip">+' + (claims.length - 4) + '</span>';
+
+        return '<button type="button" class="' + cls.join(' ') + '" data-game="' + esc(g.key) + '" ' +
+          'data-square="' + esc(sq) + '"' + (state.locked ? ' disabled' : '') + '>' +
+          (isWinner ? '<span class="crown">👑</span>' : '') +
+          '<span class="lbl">' + esc(sq) + '</span>' +
+          '<span class="chips">' + chips + '</span>' +
+        '</button>';
+      }).join('');
+    });
+  }
+
+  function renderStats() {
+    var mine = state.picks.filter(function (p) { return p.mine; });
+    document.getElementById('statPot').textContent = usd(state.totals.pledgedPotCents);
+    document.getElementById('statSquares').textContent = String(state.totals.picks);
+    document.getElementById('statMine').textContent = String(mine.length);
+
+    var card = document.getElementById('mineCard');
+    card.hidden = mine.length === 0;
+    document.getElementById('mineList').innerHTML = mine.map(function (p) {
+      var game = state.games.filter(function (g) { return g.key === p.game; })[0];
+      var status = p.paidConfirmed
+        ? '<span class="tag paid">paid ✓</span>'
+        : p.paidIntent ? '<span class="tag pending">payment pending</span>' : '<span class="tag">free guess</span>';
+      return '<div class="row">' +
+        '<span class="grow"><strong>' + esc(p.square) + '</strong> — ' + esc(game ? game.label : p.game) +
+        '<br><span class="hint">' + esc(p.name) + '</span></span>' + status +
+        (state.locked ? '' : '<button class="btn danger tiny" data-del="' + esc(p.pickId) + '">Remove</button>') +
+      '</div>';
+    }).join('');
+  }
+
+  function renderLock() {
+    var el = document.getElementById('lockBanner');
+    if (state.locked) {
+      el.className = 'banner shut';
+      el.innerHTML = '🔒 <strong>Guessing is closed.</strong> All picks are final.';
+      return;
+    }
+    var ms = Date.parse(state.lockAt) - Date.now();
+    var mins = Math.max(0, Math.floor(ms / 60000));
+    var d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+    var parts = [];
+    if (d) parts.push(d + 'd');
+    if (d || h) parts.push(h + 'h');
+    parts.push(m + 'm');
+    el.className = 'banner open';
+    el.innerHTML = '⏳ <strong>' + parts.join(' ') + ' left.</strong> Picks lock at midnight Thursday and cannot be added or removed after that.';
+  }
+
+  function renderResults() {
+    var card = document.getElementById('resultsCard');
+    card.hidden = !state.published;
+    if (!state.published) return;
+
+    var r = state.results;
+    var html = '<div class="row"><span class="grow">Pot collected</span><strong>' + usd(r.potCents) + '</strong></div>' +
+      '<div class="row"><span class="grow">Diaper fund (10%)</span><strong>' + usd(r.diaperCutCents) + '</strong></div>' +
+      '<div class="row"><span class="grow">Paid out to winners</span><strong>' + usd(r.paidOutCents) + '</strong></div>';
+
+    state.games.forEach(function (g) {
+      var res = r.games[g.key];
+      if (!res.published) return;
+      html += '<h2 style="margin-top:18px">' + esc(g.label) + ' — ' + esc(res.actualLabel) + '</h2>' +
+        '<p class="hint">Winning square: <strong>' + esc(res.winningSquare) + '</strong>' +
+        (res.exact ? '' : ' (unclaimed, so the closest guess takes it)') + '</p>';
+      html += res.winners.length
+        ? res.winners.map(function (w) {
+            return '<div class="row"><span class="grow"><strong>' + esc(w.name) + '</strong> — ' + esc(w.square) + '</span>' +
+              (w.paidConfirmed
+                ? '<span class="tag win">' + usd(w.payoutCents) + '</span>'
+                : '<span class="tag">free guess — no payout</span>') + '</div>';
+          }).join('')
+        : '<div class="row"><span class="grow hint">Nobody guessed this one.</span></div>';
+    });
+
+    document.getElementById('resultsBody').innerHTML = html;
+  }
+
+  function renderAdmin() {
+    if (!adminKey) return;
+    var box = document.getElementById('admin');
+    box.classList.add('on');
+
+    if (!box.dataset.built) {
+      document.getElementById('adminInputs').innerHTML = state.games.map(function (g) {
+        return '<label class="field">' + esc(g.adminLabel) +
+          '<input type="number" step="' + esc(g.adminStep) + '" id="actual-' + esc(g.key) + '"></label>';
+      }).join('');
+      box.dataset.built = '1';
+      state.games.forEach(function (g) {
+        var v = state.results.games[g.key].actual;
+        if (v !== null) document.getElementById('actual-' + g.key).value = v;
+      });
+    }
+
+    document.getElementById('adminPicks').innerHTML = state.picks.length
+      ? state.picks.map(function (p) {
+          return '<div class="row">' +
+            '<span class="grow"><strong>' + esc(p.name) + '</strong> — ' + esc(p.square) + ' <span class="hint">(' + esc(p.game) + ')</span></span>' +
+            (p.paidIntent ? '<span class="tag pending">said they\'d pay</span>' : '<span class="tag">free</span>') +
+            '<button class="btn tiny ' + (p.paidConfirmed ? '' : 'ghost') + '" data-verify="' + esc(p.pickId) + '" data-to="' + (p.paidConfirmed ? '0' : '1') + '">' +
+              (p.paidConfirmed ? 'Paid ✓' : 'Mark paid') + '</button>' +
+            '<button class="btn danger tiny" data-admindel="' + esc(p.pickId) + '">Delete</button>' +
+          '</div>';
+        }).join('')
+      : '<p class="hint">No picks yet.</p>';
+  }
+
+  function render() {
+    renderLock();
+    renderStats();
+    renderResults();
+    renderBoards();
+    renderAdmin();
+  }
+
+  /* ---------- data ---------- */
+
+  function refresh() {
+    return api('/state').then(function (data) {
+      state = data;
+      render();
+    }).catch(function (err) {
+      var el = document.getElementById('lockBanner');
+      el.className = 'banner shut';
+      el.textContent = 'Could not reach the server: ' + err.message;
+    });
+  }
+
+  /* ---------- interactions ---------- */
+
+  var modal = document.getElementById('modal');
+
+  function openModal(game, square) {
+    if (state.locked) return;
+    pending = { game: game, square: square };
+    var g = state.games.filter(function (x) { return x.key === game; })[0];
+    var claims = picksFor(game, square);
+
+    document.getElementById('modalTitle').textContent = 'Claim ' + square;
+    document.getElementById('modalGame').textContent = g ? g.label : game;
+    document.getElementById('modalClaimants').innerHTML = claims.length
+      ? 'Already on this square: ' + claims.map(function (p) { return esc(p.name); }).join(', ') +
+        '. <br>Sharing is fine — if it wins, the payout splits.'
+      : 'Nobody has claimed this one yet.';
+    document.getElementById('modalErr').textContent = '';
+    document.getElementById('nameInput').value = store(NAME_KEY) || '';
+    document.getElementById('confirmBtn').disabled = false;
+
+    if (typeof modal.showModal === 'function') modal.showModal();
+    else modal.setAttribute('open', '');
+    setTimeout(function () { document.getElementById('nameInput').focus(); }, 50);
+  }
+
+  function closeModal() {
+    if (typeof modal.close === 'function') modal.close();
+    else modal.removeAttribute('open');
+    pending = null;
+  }
+
+  document.getElementById('cancelBtn').addEventListener('click', closeModal);
+
+  document.getElementById('confirmBtn').addEventListener('click', function () {
+    if (!pending) return;
+    var name = document.getElementById('nameInput').value.trim();
+    var err = document.getElementById('modalErr');
+    if (!name) { err.textContent = 'Please enter your name.'; return; }
+
+    var btn = this;
+    btn.disabled = true;
+    err.textContent = '';
+    store(NAME_KEY, name);
+
+    api('/picks', {
+      method: 'POST',
+      body: {
+        game: pending.game,
+        square: pending.square,
+        name: name,
+        paidIntent: document.getElementById('paidInput').checked
+      }
+    }).then(function (data) {
+      state = data.state;
+      render();
+      closeModal();
+    }).catch(function (e) {
+      err.textContent = e.message;
+      btn.disabled = false;
+    });
+  });
+
+  document.addEventListener('click', function (ev) {
+    var sq = ev.target.closest('.sq');
+    if (sq && !sq.disabled) { openModal(sq.dataset.game, sq.dataset.square); return; }
+
+    var del = ev.target.closest('[data-del]');
+    if (del) {
+      if (!confirm('Remove this pick?')) return;
+      del.disabled = true;
+      api('/picks/' + del.dataset.del, { method: 'DELETE' })
+        .then(function (data) { state = data.state; render(); })
+        .catch(function (e) { alert(e.message); del.disabled = false; });
+      return;
+    }
+
+    var verify = ev.target.closest('[data-verify]');
+    if (verify) {
+      verify.disabled = true;
+      api('/admin/picks/' + verify.dataset.verify + '/verify', {
+        method: 'POST',
+        body: { paidConfirmed: verify.dataset.to === '1' }
+      }).then(function (data) { state = data.state; render(); })
+        .catch(function (e) { alert(e.message); verify.disabled = false; });
+      return;
+    }
+
+    var adel = ev.target.closest('[data-admindel]');
+    if (adel) {
+      if (!confirm('Delete this pick as admin?')) return;
+      adel.disabled = true;
+      api('/admin/picks/' + adel.dataset.admindel, { method: 'DELETE' })
+        .then(function (data) { state = data.state; render(); })
+        .catch(function (e) { alert(e.message); adel.disabled = false; });
+    }
+  });
+
+  document.getElementById('publishBtn').addEventListener('click', function () {
+    var btn = this;
+    var err = document.getElementById('adminErr');
+    var body = {};
+    state.games.forEach(function (g) {
+      var v = document.getElementById('actual-' + g.key).value;
+      if (v !== '') body[g.key] = Number(v);
+    });
+    btn.disabled = true;
+    err.textContent = '';
+    api('/admin/results', { method: 'POST', body: body })
+      .then(function (data) { state = data.state; render(); btn.disabled = false; err.textContent = 'Published.'; })
+      .catch(function (e) { err.textContent = e.message; btn.disabled = false; });
+  });
+
+  /* ---------- boot ---------- */
+
+  var hash = location.hash.match(/admin=([^&]+)/);
+  if (hash) {
+    adminKey = decodeURIComponent(hash[1]);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  refresh();
+  setInterval(refresh, 15000);
+  setInterval(function () { if (state) renderLock(); }, 30000);
+  window.addEventListener('focus', refresh);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') refresh();
+  });
+})();
+</script>
+</body>
+</html>
